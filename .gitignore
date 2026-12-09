@@ -1,0 +1,17 @@
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+*.Cache
+.vs/
+TestResults/
+coverage.cobertura.xml
+
+# Exports and local logs
+*.csv
+*.log
+
+# OS artifacts
+Thumbs.db
+.DS_Store
