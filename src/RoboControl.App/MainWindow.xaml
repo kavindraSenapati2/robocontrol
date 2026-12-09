@@ -4,62 +4,161 @@
         xmlns:behaviors="clr-namespace:RoboControl.App.Behaviors"
         xmlns:converters="clr-namespace:RoboControl.App.Converters"
         Title="RoboControl — Robotic Arm Dashboard (Learning Project)"
-        Height="720" Width="1180" MinWidth="900" MinHeight="600"
+        Height="780" Width="1260" MinWidth="960" MinHeight="640"
         Background="#111827" Foreground="#F9FAFB">
     <Window.Resources>
         <converters:InverseBooleanConverter x:Key="InverseBool"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     </Window.Resources>
+
     <Grid Margin="12">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Connection Bar -->
-        <Border Grid.Row="0" Background="#1F2937" CornerRadius="6" Padding="10" Margin="0,0,0,10">
-            <WrapPanel VerticalAlignment="Center">
-                <CheckBox Content="Demo mode" IsChecked="{Binding IsDemoMode}"
-                          Foreground="#E5E7EB" VerticalAlignment="Center" Margin="0,0,16,0"
-                          IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
-                <TextBlock Text="Port:" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <ComboBox Width="130" ItemsSource="{Binding AvailablePorts}"
-                          SelectedItem="{Binding SelectedPort}" Margin="0,0,6,0"
-                          IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
-                <Button Content="Refresh" Command="{Binding RefreshPortsCommand}"
-                        Padding="10,4" Margin="0,0,14,0"
-                        IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
-                <TextBlock Text="Baud:" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <ComboBox Width="100" ItemsSource="{Binding BaudRates}"
-                          SelectedItem="{Binding SelectedBaudRate}" Margin="0,0,12,0"
-                          IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
-                <Button Content="{Binding ConnectButtonText}" Command="{Binding ToggleConnectionCommand}"
-                        Padding="14,4" FontWeight="SemiBold" Margin="0,0,14,0"/>
+        <!-- Row 0: Connection Bar + Always-Visible Emergency Stop -->
+        <Border Grid.Row="0" Background="#1F2937" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right" Content="EMERGENCY STOP"
+                        Command="{Binding EmergencyStopCommand}"
+                        Background="#DC2626" Foreground="White" FontWeight="Bold" FontSize="14"
+                        Padding="18,8" BorderThickness="0" Cursor="Hand"
+                        IsEnabled="{Binding IsConnected}"/>
 
-                <!-- Status indicator -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
-                    <Ellipse Width="12" Height="12" Margin="0,0,8,0">
-                        <Ellipse.Style>
-                            <Style TargetType="Ellipse">
-                                <Setter Property="Fill" Value="#EF4444"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                                        <Setter Property="Fill" Value="#10B981"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Ellipse.Style>
-                    </Ellipse>
-                    <TextBlock Text="{Binding ConnectionStatusText}" VerticalAlignment="Center"
-                               FontWeight="SemiBold"/>
-                </StackPanel>
-            </WrapPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <CheckBox Content="Demo mode" IsChecked="{Binding IsDemoMode}"
+                              Foreground="#E5E7EB" VerticalAlignment="Center" Margin="0,0,14,0"
+                              IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                    <TextBlock Text="Port:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox Width="120" ItemsSource="{Binding AvailablePorts}"
+                              SelectedItem="{Binding SelectedPort}" Margin="0,0,6,0"
+                              IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                    <Button Content="Refresh" Command="{Binding RefreshPortsCommand}"
+                            Padding="10,4" Margin="0,0,12,0"
+                            IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                    <TextBlock Text="Baud:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox Width="95" ItemsSource="{Binding BaudRates}"
+                              SelectedItem="{Binding SelectedBaudRate}" Margin="0,0,10,0"
+                              IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                    <Button Content="{Binding ConnectButtonText}" Command="{Binding ToggleConnectionCommand}"
+                            Padding="14,5" FontWeight="SemiBold" Margin="0,0,14,0"/>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="12" Height="12" Margin="0,0,8,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="#EF4444"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                            <Setter Property="Fill" Value="#10B981"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding ConnectionStatusText}" VerticalAlignment="Center"
+                                   FontWeight="SemiBold"/>
+                    </StackPanel>
+                </WrapPanel>
+            </DockPanel>
         </Border>
 
-        <!-- Main Workspace (Command Log placeholder expands in B4-B6) -->
-        <Grid Grid.Row="1">
-            <Border Background="#1F2937" CornerRadius="6" Padding="10">
+        <!-- Row 1: Red STOPPED Banner -->
+        <Border Grid.Row="1" Background="#991B1B" CornerRadius="6" Padding="10" Margin="0,0,0,8"
+                Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Clear Stop"
+                        Command="{Binding ClearStopCommand}"
+                        Background="#F59E0B" Foreground="#111827" FontWeight="Bold" Padding="14,5"/>
+                <TextBlock Text="STOPPED — Emergency stop is active. All joint motion is frozen."
+                           Foreground="White" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Row 2: Controls + Command Log -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="430"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Column: Jog & Position Controls -->
+            <Border Grid.Column="0" Background="#1F2937" CornerRadius="6" Padding="12">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock Text="Joint Controls" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Step (°):" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#D1D5DB"/>
+                            <ComboBox Width="65" ItemsSource="{Binding StepSizes}"
+                                      SelectedItem="{Binding SelectedStepSize}"
+                                      IsEnabled="{Binding CanMove}"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <ItemsControl ItemsSource="{Binding Joints}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#111827" CornerRadius="4" Padding="8" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="68"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding LimitsHint}" FontSize="11" Foreground="#9CA3AF"/>
+                                        </StackPanel>
+
+                                        <RepeatButton Grid.Column="1" Content=" - " Width="34" Height="30"
+                                                      Delay="250" Interval="50" Margin="4,0"
+                                                      Command="{Binding DataContext.JogMinusCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                      CommandParameter="{Binding}"
+                                                      IsEnabled="{Binding DataContext.CanMove, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+                                        <TextBox Grid.Column="2" Text="{Binding TargetAngleText, UpdateSourceTrigger=PropertyChanged}"
+                                                 VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                                                 Height="30" Margin="4,0"
+                                                 IsEnabled="{Binding DataContext.CanMove, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+                                        <RepeatButton Grid.Column="3" Content=" + " Width="34" Height="30"
+                                                      Delay="250" Interval="50" Margin="4,0"
+                                                      Command="{Binding DataContext.JogPlusCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                      CommandParameter="{Binding}"
+                                                      IsEnabled="{Binding DataContext.CanMove, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+                                        <TextBlock Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   Foreground="#93C5FD" FontWeight="SemiBold"
+                                                   Text="{Binding CurrentAngle, StringFormat={}{0:0.0}°}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,8">
+                        <Button Content="Send Pose (MOVEALL)" Command="{Binding SendPoseCommand}"
+                                Padding="14,7" FontWeight="SemiBold" Margin="0,0,10,0"
+                                IsEnabled="{Binding CanMove}"/>
+                        <Button Content="Home" Command="{Binding HomeCommand}"
+                                Padding="16,7" FontWeight="SemiBold"
+                                IsEnabled="{Binding CanMove}"/>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding ControlValidationMessage}" Foreground="#FBBF24"
+                               TextWrapping="Wrap" MinHeight="32"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Right Column: Command Log -->
+            <Border Grid.Column="2" Background="#1F2937" CornerRadius="6" Padding="10">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -88,8 +187,8 @@
             </Border>
         </Grid>
 
-        <!-- Footer -->
-        <TextBlock Grid.Row="2" Text="{Binding DisclaimerText}" Foreground="#9CA3AF"
+        <!-- Row 3: Footer -->
+        <TextBlock Grid.Row="3" Text="{Binding DisclaimerText}" Foreground="#9CA3AF"
                    FontStyle="Italic" Margin="4,8,0,0"/>
     </Grid>
 </Window>

@@ -200,6 +200,9 @@ public sealed class ArmController : IDisposable
             return null;
         }
 
+        if (tcs.Task.IsCompleted)
+            return await tcs.Task.ConfigureAwait(false);
+
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var delayTask = _time.DelayAsync(TimeSpan.FromMilliseconds(CommandAckTimeoutMs), timeoutCts.Token);
         var completed = await Task.WhenAny(tcs.Task, delayTask).ConfigureAwait(false);
