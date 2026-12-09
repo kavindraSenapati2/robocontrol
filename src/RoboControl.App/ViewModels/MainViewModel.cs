@@ -16,6 +16,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly ArmController _controller;
     private readonly IUiDispatcher _dispatcher;
     private readonly JogRateLimiter _jogLimiter;
+    private readonly TelemetryStore _telemetryStore;
+    private readonly System.Timers.Timer? _chartRefreshTimer;
 
     [ObservableProperty]
     private ObservableCollection<string> _availablePorts = new();
@@ -62,16 +64,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<CommandLogEntry> CommandLog { get; } = new();
 
+    public TelemetryChartsViewModel Charts { get; }
+
+    public TelemetryStore TelemetryStore => _telemetryStore;
+
     public string DisclaimerText => "Learning project — not for safety-critical or clinical use";
 
     public MainViewModel(
         ArmController? controller = null,
         IUiDispatcher? dispatcher = null,
-        ITimeProvider? timeProvider = null)
+        ITimeProvider? timeProvider = null,
+        bool enableChartTimer = true)
     {
         _controller = controller ?? new ArmController(timeProvider: timeProvider);
         _dispatcher = dispatcher ?? new WpfUiDispatcher();
         _jogLimiter = new JogRateLimiter(timeProvider, minIntervalMs: 50);
+        _telemetryStore = new TelemetryStore(timeProvider: timeProvider);
+        Charts = new TelemetryChartsViewModel(timeProvider);
 
         foreach (JointConfig cfg in JointConfig.CreateDefaults())
             Joints.Add(new JointControlViewModel(cfg));
@@ -80,6 +89,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _controller.ConnectionChanged += OnControllerConnectionChanged;
         _controller.StoppedChanged += OnControllerStoppedChanged;
         _controller.TelemetryReceived += OnControllerTelemetryReceived;
+
+        if (enableChartTimer)
+        {
+            _chartRefreshTimer = new System.Timers.Timer(100);
+            _chartRefreshTimer.AutoReset = true;
+            _chartRefreshTimer.Elapsed += (_, _) => _dispatcher.Invoke(() => Charts.FlushPendingSamples());
+            _chartRefreshTimer.Start();
+        }
 
         RefreshPorts();
     }
@@ -237,17 +254,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnControllerTelemetryReceived(TelemetryResponse tel)
     {
+        TelemetrySample sample = _telemetryStore.Add(tel);
+        Charts.EnqueueSample(sample);
+
         _dispatcher.Invoke(() =>
         {
             Joints[0].CurrentAngle = tel.Joint0Deg;
             Joints[1].CurrentAngle = tel.Joint1Deg;
             Joints[2].CurrentAngle = tel.Joint2Deg;
             Joints[3].CurrentAngle = tel.Joint3Deg;
+            if (_chartRefreshTimer is null)
+                Charts.FlushPendingSamples(force: true);
         });
     }
 
     public void Dispose()
     {
+        _chartRefreshTimer?.Stop();
+        _chartRefreshTimer?.Dispose();
         _controller.LogAdded -= OnControllerLogAdded;
         _controller.ConnectionChanged -= OnControllerConnectionChanged;
         _controller.StoppedChanged -= OnControllerStoppedChanged;
