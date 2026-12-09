@@ -87,76 +87,127 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Left Column: Jog & Position Controls -->
-            <Border Grid.Column="0" Background="#1F2937" CornerRadius="6" Padding="12">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,10">
-                        <TextBlock Text="Joint Controls" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Step (°):" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#D1D5DB"/>
-                            <ComboBox Width="65" ItemsSource="{Binding StepSizes}"
-                                      SelectedItem="{Binding SelectedStepSize}"
-                                      IsEnabled="{Binding CanMove}"/>
+            <!-- Left Column: Tabbed Joint Controls + Sequences -->
+            <TabControl Grid.Column="0" Background="#1F2937" BorderBrush="#374151">
+                <TabItem Header="Manual Control">
+                    <Border Background="#1F2937" Padding="10">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock Text="Joint Controls" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Foreground="#F9FAFB"/>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Step (°):" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#D1D5DB"/>
+                                    <ComboBox Width="65" ItemsSource="{Binding StepSizes}"
+                                              SelectedItem="{Binding SelectedStepSize}"
+                                              IsEnabled="{Binding CanMove}"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <ItemsControl ItemsSource="{Binding Joints}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#111827" CornerRadius="4" Padding="8" Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="90"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="68"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#F9FAFB"/>
+                                                    <TextBlock Text="{Binding LimitsHint}" FontSize="11" Foreground="#9CA3AF"/>
+                                                </StackPanel>
+
+                                                <RepeatButton Grid.Column="1" Content=" - " Width="34" Height="30"
+                                                              Delay="250" Interval="50" Margin="4,0"
+                                                              Command="{Binding DataContext.JogMinusCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              CommandParameter="{Binding}"
+                                                              IsEnabled="{Binding DataContext.CanMove, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+                                                <TextBox Grid.Column="2" Text="{Binding TargetAngleText, UpdateSourceTrigger=PropertyChanged}"
+                                                         VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                                                         Height="30" Margin="4,0"
+                                                         IsEnabled="{Binding DataContext.CanMove, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+                                                <RepeatButton Grid.Column="3" Content=" + " Width="34" Height="30"
+                                                              Delay="250" Interval="50" Margin="4,0"
+                                                              Command="{Binding DataContext.JogPlusCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              CommandParameter="{Binding}"
+                                                              IsEnabled="{Binding DataContext.CanMove, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+                                                <TextBlock Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                           Foreground="#93C5FD" FontWeight="SemiBold"
+                                                           Text="{Binding CurrentAngle, StringFormat={}{0:0.0}°}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,8">
+                                <Button Content="Send Pose (MOVEALL)" Command="{Binding SendPoseCommand}"
+                                        Padding="14,7" FontWeight="SemiBold" Margin="0,0,10,0"
+                                        IsEnabled="{Binding CanMove}"/>
+                                <Button Content="Home" Command="{Binding HomeCommand}"
+                                        Padding="16,7" FontWeight="SemiBold"
+                                        IsEnabled="{Binding CanMove}"/>
+                            </StackPanel>
+
+                            <TextBlock Text="{Binding ControlValidationMessage}" Foreground="#FBBF24"
+                                       TextWrapping="Wrap" MinHeight="32"/>
                         </StackPanel>
-                    </DockPanel>
+                    </Border>
+                </TabItem>
 
-                    <ItemsControl ItemsSource="{Binding Joints}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Background="#111827" CornerRadius="4" Padding="8" Margin="0,0,0,8">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="90"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="68"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
+                <TabItem Header="Sequences">
+                    <Border Background="#1F2937" Padding="10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                            <TextBlock Text="{Binding LimitsHint}" FontSize="11" Foreground="#9CA3AF"/>
-                                        </StackPanel>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="Delay (ms):" VerticalAlignment="Center" Foreground="#D1D5DB" Margin="0,0,6,0"/>
+                                <TextBox Width="65" Text="{Binding NewStepDelayMs}" VerticalContentAlignment="Center" Margin="0,0,8,0"/>
+                                <Button Content="Record Pose" Command="{Binding RecordSequenceStepCommand}" Padding="10,4"/>
+                            </StackPanel>
 
-                                        <RepeatButton Grid.Column="1" Content=" - " Width="34" Height="30"
-                                                      Delay="250" Interval="50" Margin="4,0"
-                                                      Command="{Binding DataContext.JogMinusCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                      CommandParameter="{Binding}"
-                                                      IsEnabled="{Binding DataContext.CanMove, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            <ListBox Grid.Row="1" ItemsSource="{Binding SequenceSteps}"
+                                     SelectedIndex="{Binding SelectedSequenceIndex}"
+                                     Background="#0F172A" Foreground="#E2E8F0" Margin="0,0,0,8">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Summary}"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
 
-                                        <TextBox Grid.Column="2" Text="{Binding TargetAngleText, UpdateSourceTrigger=PropertyChanged}"
-                                                 VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
-                                                 Height="30" Margin="4,0"
-                                                 IsEnabled="{Binding DataContext.CanMove, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,8">
+                                <Button Content="Up" Command="{Binding MoveSequenceStepUpCommand}" Padding="10,3" Margin="0,0,6,0"/>
+                                <Button Content="Down" Command="{Binding MoveSequenceStepDownCommand}" Padding="10,3" Margin="0,0,6,0"/>
+                                <Button Content="Delete" Command="{Binding DeleteSequenceStepCommand}" Padding="10,3" Margin="0,0,12,0"/>
+                                <Button Content="Save..." Command="{Binding SaveSequenceCommand}" Padding="10,3" Margin="0,0,6,0"/>
+                                <Button Content="Load..." Command="{Binding LoadSequenceCommand}" Padding="10,3"/>
+                            </StackPanel>
 
-                                        <RepeatButton Grid.Column="3" Content=" + " Width="34" Height="30"
-                                                      Delay="250" Interval="50" Margin="4,0"
-                                                      Command="{Binding DataContext.JogPlusCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                      CommandParameter="{Binding}"
-                                                      IsEnabled="{Binding DataContext.CanMove, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Play" Command="{Binding PlaySequenceCommand}" Padding="12,5" Margin="0,0,6,0" IsEnabled="{Binding CanMove}"/>
+                                <Button Content="Pause" Command="{Binding PauseSequenceCommand}" Padding="12,5" Margin="0,0,6,0" IsEnabled="{Binding IsConnected}"/>
+                                <Button Content="Stop" Command="{Binding StopSequenceCommand}" Padding="12,5" Margin="0,0,10,0"/>
+                                <CheckBox Content="Loop" IsChecked="{Binding LoopSequence}" Foreground="#E5E7EB" VerticalAlignment="Center"/>
+                            </StackPanel>
 
-                                        <TextBlock Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                   Foreground="#93C5FD" FontWeight="SemiBold"
-                                                   Text="{Binding CurrentAngle, StringFormat={}{0:0.0}°}"/>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,8">
-                        <Button Content="Send Pose (MOVEALL)" Command="{Binding SendPoseCommand}"
-                                Padding="14,7" FontWeight="SemiBold" Margin="0,0,10,0"
-                                IsEnabled="{Binding CanMove}"/>
-                        <Button Content="Home" Command="{Binding HomeCommand}"
-                                Padding="16,7" FontWeight="SemiBold"
-                                IsEnabled="{Binding CanMove}"/>
-                    </StackPanel>
-
-                    <TextBlock Text="{Binding ControlValidationMessage}" Foreground="#FBBF24"
-                               TextWrapping="Wrap" MinHeight="32"/>
-                </StackPanel>
-            </Border>
+                            <TextBlock Grid.Row="4" Text="{Binding SequenceStatusText}" Foreground="#93C5FD" FontWeight="SemiBold"/>
+                        </Grid>
+                    </Border>
+                </TabItem>
+            </TabControl>
 
             <!-- Right Column: Live Charts + Command Log -->
             <Grid Grid.Column="2">

@@ -15,8 +15,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private readonly ArmController _controller;
     private readonly IUiDispatcher _dispatcher;
+    private readonly IFileDialogService _dialogs;
     private readonly JogRateLimiter _jogLimiter;
     private readonly TelemetryStore _telemetryStore;
+    private readonly SequencePlayer _sequencePlayer;
     private readonly System.Timers.Timer? _chartRefreshTimer;
 
     [ObservableProperty]
@@ -54,6 +56,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _controlValidationMessage = string.Empty;
 
+    [ObservableProperty]
+    private int _newStepDelayMs = 500;
+
+    [ObservableProperty]
+    private int _selectedSequenceIndex = -1;
+
+    [ObservableProperty]
+    private bool _loopSequence;
+
+    [ObservableProperty]
+    private string _sequenceStatusText = "Sequence: Idle";
+
     public bool CanMove => IsConnected && !IsStopped;
 
     public ObservableCollection<int> BaudRates { get; } = [9600, 57600, 115200];
@@ -61,6 +75,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<double> StepSizes { get; } = [1.0, 5.0, 10.0];
 
     public ObservableCollection<JointControlViewModel> Joints { get; } = new();
+
+    public ObservableCollection<SequenceStep> SequenceSteps { get; } = new();
 
     public ObservableCollection<CommandLogEntry> CommandLog { get; } = new();
 
@@ -74,12 +90,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ArmController? controller = null,
         IUiDispatcher? dispatcher = null,
         ITimeProvider? timeProvider = null,
+        IFileDialogService? fileDialogs = null,
         bool enableChartTimer = true)
     {
         _controller = controller ?? new ArmController(timeProvider: timeProvider);
         _dispatcher = dispatcher ?? new WpfUiDispatcher();
+        _dialogs = fileDialogs ?? new WpfFileDialogService();
         _jogLimiter = new JogRateLimiter(timeProvider, minIntervalMs: 50);
         _telemetryStore = new TelemetryStore(timeProvider: timeProvider);
+        _sequencePlayer = new SequencePlayer(_controller, timeProvider);
         Charts = new TelemetryChartsViewModel(timeProvider);
 
         foreach (JointConfig cfg in JointConfig.CreateDefaults())
@@ -89,6 +108,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _controller.ConnectionChanged += OnControllerConnectionChanged;
         _controller.StoppedChanged += OnControllerStoppedChanged;
         _controller.TelemetryReceived += OnControllerTelemetryReceived;
+        _sequencePlayer.StateChanged += OnSequenceStateChanged;
+        _sequencePlayer.StepIndexChanged += OnSequenceStepChanged;
 
         if (enableChartTimer)
         {
@@ -227,6 +248,125 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ClearLog() => CommandLog.Clear();
 
+    [RelayCommand]
+    private void RecordSequenceStep()
+    {
+        double[] angles = Joints.Select(j => j.TryParseTargetAngle(out double a) ? a : j.CurrentAngle).ToArray();
+        int delay = Math.Max(0, NewStepDelayMs);
+        SequenceSteps.Add(new SequenceStep(angles[0], angles[1], angles[2], angles[3], delay));
+        SelectedSequenceIndex = SequenceSteps.Count - 1;
+    }
+
+    [RelayCommand]
+    private void DeleteSequenceStep()
+    {
+        if (SelectedSequenceIndex < 0 || SelectedSequenceIndex >= SequenceSteps.Count)
+            return;
+        int idx = SelectedSequenceIndex;
+        SequenceSteps.RemoveAt(idx);
+        SelectedSequenceIndex = Math.Min(idx, SequenceSteps.Count - 1);
+    }
+
+    [RelayCommand]
+    private void MoveSequenceStepUp()
+    {
+        int idx = SelectedSequenceIndex;
+        if (idx <= 0 || idx >= SequenceSteps.Count)
+            return;
+        SequenceSteps.Move(idx, idx - 1);
+        SelectedSequenceIndex = idx - 1;
+    }
+
+    [RelayCommand]
+    private void MoveSequenceStepDown()
+    {
+        int idx = SelectedSequenceIndex;
+        if (idx < 0 || idx >= SequenceSteps.Count - 1)
+            return;
+        SequenceSteps.Move(idx, idx + 1);
+        SelectedSequenceIndex = idx + 1;
+    }
+
+    [RelayCommand]
+    private void PlaySequence()
+    {
+        try
+        {
+            _sequencePlayer.Start(
+                SequenceSteps.ToArray(),
+                Joints.Select(j => j.Config).ToArray(),
+                LoopSequence);
+        }
+        catch (Exception ex)
+        {
+            SequenceStatusText = $"Sequence: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void PauseSequence() => _sequencePlayer.Pause();
+
+    [RelayCommand]
+    private void StopSequence() => _sequencePlayer.Stop();
+
+    [RelayCommand]
+    private async Task SaveSequenceAsync()
+    {
+        if (SequenceSteps.Count == 0)
+        {
+            _dialogs.ShowWarning("Save Sequence", "Record at least one step before saving.");
+            return;
+        }
+        string? path = _dialogs.PickSaveFile("Save Sequence", "JSON Files (*.json)|*.json", "sequence.json");
+        if (path is null)
+            return;
+
+        try
+        {
+            var seq = new ArmSequence { Steps = SequenceSteps.ToList() };
+            await SequenceStore.SaveAsync(path, seq);
+            SequenceStatusText = $"Saved {SequenceSteps.Count} step(s)";
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowWarning("Save Failed", ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task LoadSequenceAsync()
+    {
+        string? path = _dialogs.PickOpenFile("Load Sequence", "JSON Files (*.json)|*.json");
+        if (path is null)
+            return;
+
+        try
+        {
+            var seq = await SequenceStore.LoadAsync(path);
+            SequenceSteps.Clear();
+            foreach (var step in seq.Steps)
+                SequenceSteps.Add(step);
+            SequenceStatusText = $"Loaded {SequenceSteps.Count} step(s)";
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowWarning("Load Failed", ex.Message);
+        }
+    }
+
+    private void OnSequenceStateChanged(SequencePlaybackState state)
+    {
+        _dispatcher.Invoke(() => SequenceStatusText = $"Sequence: {state}");
+    }
+
+    private void OnSequenceStepChanged(int idx)
+    {
+        if (idx < 0)
+            return;
+        _dispatcher.Invoke(() =>
+            SequenceStatusText = $"Sequence: Playing step {idx + 1}/{SequenceSteps.Count}");
+    }
+
     private void OnControllerLogAdded(CommandLogEntry entry)
     {
         _dispatcher.Invoke(() =>
@@ -272,6 +412,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _chartRefreshTimer?.Stop();
         _chartRefreshTimer?.Dispose();
+        _sequencePlayer.StateChanged -= OnSequenceStateChanged;
+        _sequencePlayer.StepIndexChanged -= OnSequenceStepChanged;
+        _sequencePlayer.Dispose();
         _controller.LogAdded -= OnControllerLogAdded;
         _controller.ConnectionChanged -= OnControllerConnectionChanged;
         _controller.StoppedChanged -= OnControllerStoppedChanged;

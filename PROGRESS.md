@@ -17,8 +17,8 @@
 | B3 | WPF shell and connection (MVVM) | `b3-wpf-shell` | done | 22 total xUnit tests passing (MVVM Demo connect sends PING/OK) |
 | B4 | Control panels (jog, pose, home, E-stop) | `b4-controls` | done | 23 total xUnit tests passing (jog rate limit, clamp, E-stop, clear) |
 | B5 | Live charts (LiveCharts2) | `b5-live-charts` | done | 25 total xUnit tests passing; LiveChartsCore.SkiaSharpView.WPF 2.2.0 verified |
-| B6 | Sequence recorder and player | `b6-sequences` | in progress | |
-| B7 | Settings, log export, CSV export | `b7-settings-export` | not started | |
+| B6 | Sequence recorder and player | `b6-sequences` | done | 29 total xUnit tests passing (play/pause/stop/loop/abort/JSON) |
+| B7 | Settings, log export, CSV export | `b7-settings-export` | in progress | |
 | B8 | Arduino firmware and hardware docs | `b8-firmware-hardware` | not started | |
 | B9 | Reliability pass (disconnect, timeout, malformed lines) | `b9-reliability` | not started | |
 | B10 + Part 5 | Docs, spec, CI, HOW-IT-WORKS, RESUME-CHECK | `b10-docs` / `part5-finish` | not started | |
