@@ -12,7 +12,7 @@
 
 | ID | Milestone | Branch | Status | Notes |
 |---|---|---|---|---|
-| B1 | Project setup and protocol (Core) | `b1-protocol` | in progress | |
+| B1 | Project setup and protocol (Core) | `b1-protocol` | blocked | Compiles (0 warnings, 0 errors); `dotnet test` blocked by Windows Application Control (`0x800711C7`) on `RoboControl.Tests.dll` |
 | B2 | Serial abstraction and simulator (Core) | `b2-serial-simulator` | not started | |
 | B3 | WPF shell and connection (MVVM) | `b3-wpf-shell` | not started | |
 | B4 | Control panels (jog, pose, home, E-stop) | `b4-controls` | not started | |
@@ -25,4 +25,4 @@
 
 ## Known Issues
 
-- None yet.
+- **BLOCKED:** Windows Application Control policy on this PC blocks execution of locally compiled unsigned `.NET` assemblies (`RoboControl.Tests.dll`, error `0x800711C7`), preventing `dotnet test` and running WPF `.exe` binaries locally.
