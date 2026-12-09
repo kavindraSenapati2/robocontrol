@@ -1,12 +1,95 @@
 ﻿<Window x:Class="RoboControl.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:RoboControl.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        xmlns:behaviors="clr-namespace:RoboControl.App.Behaviors"
+        xmlns:converters="clr-namespace:RoboControl.App.Converters"
+        Title="RoboControl — Robotic Arm Dashboard (Learning Project)"
+        Height="720" Width="1180" MinWidth="900" MinHeight="600"
+        Background="#111827" Foreground="#F9FAFB">
+    <Window.Resources>
+        <converters:InverseBooleanConverter x:Key="InverseBool"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
+        <!-- Connection Bar -->
+        <Border Grid.Row="0" Background="#1F2937" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <WrapPanel VerticalAlignment="Center">
+                <CheckBox Content="Demo mode" IsChecked="{Binding IsDemoMode}"
+                          Foreground="#E5E7EB" VerticalAlignment="Center" Margin="0,0,16,0"
+                          IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                <TextBlock Text="Port:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox Width="130" ItemsSource="{Binding AvailablePorts}"
+                          SelectedItem="{Binding SelectedPort}" Margin="0,0,6,0"
+                          IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                <Button Content="Refresh" Command="{Binding RefreshPortsCommand}"
+                        Padding="10,4" Margin="0,0,14,0"
+                        IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                <TextBlock Text="Baud:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox Width="100" ItemsSource="{Binding BaudRates}"
+                          SelectedItem="{Binding SelectedBaudRate}" Margin="0,0,12,0"
+                          IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                <Button Content="{Binding ConnectButtonText}" Command="{Binding ToggleConnectionCommand}"
+                        Padding="14,4" FontWeight="SemiBold" Margin="0,0,14,0"/>
+
+                <!-- Status indicator -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                    <Ellipse Width="12" Height="12" Margin="0,0,8,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="#EF4444"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                        <Setter Property="Fill" Value="#10B981"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding ConnectionStatusText}" VerticalAlignment="Center"
+                               FontWeight="SemiBold"/>
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <!-- Main Workspace (Command Log placeholder expands in B4-B6) -->
+        <Grid Grid.Row="1">
+            <Border Background="#1F2937" CornerRadius="6" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                        <TextBlock Text="Command &amp; Protocol Log" FontSize="14" FontWeight="SemiBold"
+                                   VerticalAlignment="Center"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScrollLog}"
+                                      Foreground="#D1D5DB" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <Button Content="Clear" Command="{Binding ClearLogCommand}" Padding="10,3"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <ListBox Grid.Row="1" ItemsSource="{Binding CommandLog}"
+                             behaviors:AutoScrollBehavior.Enabled="{Binding AutoScrollLog}"
+                             Background="#0F172A" Foreground="#E2E8F0"
+                             FontFamily="Consolas" FontSize="12">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding FormattedLine}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Footer -->
+        <TextBlock Grid.Row="2" Text="{Binding DisclaimerText}" Foreground="#9CA3AF"
+                   FontStyle="Italic" Margin="4,8,0,0"/>
     </Grid>
 </Window>

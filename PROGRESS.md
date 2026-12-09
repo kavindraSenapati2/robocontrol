@@ -14,8 +14,8 @@
 |---|---|---|---|---|
 | B1 | Project setup and protocol (Core) | `b1-protocol` | done | 17 xUnit tests passing (ProtocolCodec, LineAssembler, JointConfig) |
 | B2 | Serial abstraction and simulator (Core) | `b2-serial-simulator` | done | 21 total xUnit tests passing (SerialPortService + SimulatedArmDevice) |
-| B3 | WPF shell and connection (MVVM) | `b3-wpf-shell` | in progress | |
-| B4 | Control panels (jog, pose, home, E-stop) | `b4-controls` | not started | |
+| B3 | WPF shell and connection (MVVM) | `b3-wpf-shell` | done | 22 total xUnit tests passing (MVVM Demo connect sends PING/OK) |
+| B4 | Control panels (jog, pose, home, E-stop) | `b4-controls` | in progress | |
 | B5 | Live charts (LiveCharts2) | `b5-live-charts` | not started | |
 | B6 | Sequence recorder and player | `b6-sequences` | not started | |
 | B7 | Settings, log export, CSV export | `b7-settings-export` | not started | |
