@@ -52,6 +52,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private string _connectButtonText = "Connect";
 
     [ObservableProperty]
+    private bool _showReconnect;
+
+    [ObservableProperty]
     private double _selectedStepSize = 5.0;
 
     [ObservableProperty]
@@ -182,6 +185,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             ControlValidationMessage = string.Empty;
+            ShowReconnect = false;
             await _controller.ConnectAsync(port, SelectedBaudRate, IsDemoMode, streamIntervalMs: 100);
         }
         catch (Exception ex)
@@ -189,6 +193,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ConnectionStatusText = $"Error: {ex.Message}";
         }
     }
+
+    [RelayCommand]
+    private Task ReconnectAsync() => ToggleConnectionAsync();
 
     [RelayCommand]
     private Task JogMinusAsync(JointControlViewModel? joint) => JogInternalAsync(joint, -SelectedStepSize);
@@ -496,6 +503,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             IsConnected = connected;
             ConnectButtonText = connected ? "Disconnect" : "Connect";
             ConnectionStatusText = status;
+            if (connected)
+            {
+                ShowReconnect = false;
+            }
+            else if (!string.Equals(status, "Disconnected", StringComparison.Ordinal))
+            {
+                ShowReconnect = true;
+            }
+            else
+            {
+                ShowReconnect = false;
+            }
         });
     }
 
