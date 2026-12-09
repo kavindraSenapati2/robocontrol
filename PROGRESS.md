@@ -12,8 +12,8 @@
 
 | ID | Milestone | Branch | Status | Notes |
 |---|---|---|---|---|
-| B1 | Project setup and protocol (Core) | `b1-protocol` | in progress | |
-| B2 | Serial abstraction and simulator (Core) | `b2-serial-simulator` | not started | |
+| B1 | Project setup and protocol (Core) | `b1-protocol` | done | 17 xUnit tests passing (ProtocolCodec, LineAssembler, JointConfig) |
+| B2 | Serial abstraction and simulator (Core) | `b2-serial-simulator` | in progress | |
 | B3 | WPF shell and connection (MVVM) | `b3-wpf-shell` | not started | |
 | B4 | Control panels (jog, pose, home, E-stop) | `b4-controls` | not started | |
 | B5 | Live charts (LiveCharts2) | `b5-live-charts` | not started | |
@@ -25,4 +25,4 @@
 
 ## Known Issues
 
-- None yet.
+- None currently.
