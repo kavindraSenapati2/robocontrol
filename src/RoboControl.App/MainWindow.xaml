@@ -5,7 +5,7 @@
         xmlns:converters="clr-namespace:RoboControl.App.Converters"
         xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
         Title="RoboControl — Robotic Arm Dashboard (Learning Project)"
-        Height="860" Width="1360" MinWidth="1020" MinHeight="680"
+        Height="{Binding WindowHeight, Mode=TwoWay}" Width="{Binding WindowWidth, Mode=TwoWay}" MinWidth="1020" MinHeight="680"
         Background="#111827" Foreground="#F9FAFB">
     <Window.Resources>
         <converters:InverseBooleanConverter x:Key="InverseBool"/>
@@ -207,6 +207,48 @@
                         </Grid>
                     </Border>
                 </TabItem>
+
+                <TabItem Header="Settings">
+                    <Border Background="#1F2937" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="Joint Soft Limits (deg)" FontSize="14" FontWeight="Bold" Foreground="#F9FAFB" Margin="0,0,0,8"/>
+                            <ItemsControl ItemsSource="{Binding Joints}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#111827" CornerRadius="4" Padding="6" Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="85"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center" Foreground="#F9FAFB"/>
+                                                <StackPanel Grid.Column="1" Margin="4,0">
+                                                    <TextBlock Text="Min" FontSize="10" Foreground="#9CA3AF"/>
+                                                    <TextBox Text="{Binding MinAngleText, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Margin="4,0">
+                                                    <TextBlock Text="Max" FontSize="10" Foreground="#9CA3AF"/>
+                                                    <TextBox Text="{Binding MaxAngleText, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="3" Margin="4,0">
+                                                    <TextBlock Text="Home" FontSize="10" Foreground="#9CA3AF"/>
+                                                    <TextBox Text="{Binding HomeAngleText, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,6">
+                                <Button Content="Save Settings" Command="{Binding SaveSettingsCommand}" Padding="12,5" Margin="0,0,8,0"/>
+                                <Button Content="Restore Defaults" Command="{Binding RestoreDefaultLimitsCommand}" Padding="12,5"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding SettingsStatusText}" Foreground="#34D399" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </TabItem>
             </TabControl>
 
             <!-- Right Column: Live Charts + Command Log -->
@@ -279,8 +321,11 @@
                             </Grid.RowDefinitions>
                             <DockPanel Margin="4,0,4,4">
                                 <TextBlock Text="Joint Positions (Commanded °, 60s)" FontWeight="SemiBold"/>
+                                <Button DockPanel.Dock="Right" Content="Export CSV..."
+                                        Command="{Binding ExportTelemetryCsvCommand}"
+                                        Padding="10,2" Margin="10,0,0,0"/>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Charts.JointReadoutsText}"
-                                           Foreground="#93C5FD" FontWeight="SemiBold"/>
+                                           Foreground="#93C5FD" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </DockPanel>
                             <lvc:CartesianChart Grid.Row="1"
                                                 Series="{Binding Charts.JointPositionsSeries}"
@@ -305,6 +350,7 @@
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScrollLog}"
                                           Foreground="#D1D5DB" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Button Content="Save Log..." Command="{Binding ExportLogCommand}" Padding="10,3" Margin="0,0,8,0"/>
                                 <Button Content="Clear" Command="{Binding ClearLogCommand}" Padding="10,3"/>
                             </StackPanel>
                         </DockPanel>
