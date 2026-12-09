@@ -9,8 +9,13 @@ public class ConnectionViewModelTests
     [Fact]
     public async Task DemoMode_Connect_SendsPingAndLogsPingAndOk()
     {
+        string settingsPath = Path.Combine(Path.GetTempPath(), $"rc_conn_{Guid.NewGuid():N}.json");
         using var controller = new ArmController();
-        using var vm = new MainViewModel(controller, ImmediateUiDispatcher.Instance);
+        using var vm = new MainViewModel(
+            controller,
+            ImmediateUiDispatcher.Instance,
+            settingsService: new SettingsService(settingsPath),
+            enableChartTimer: false);
 
         Assert.True(vm.IsDemoMode);
         Assert.False(vm.IsConnected);

@@ -192,6 +192,7 @@ public sealed class SequencePlayer : IDisposable
                 CompletedLoops++;
             } while (loop && !ct.IsCancellationRequested);
 
+            ct.ThrowIfCancellationRequested();
             SetStepIndex(-1);
             SetState(SequencePlaybackState.Completed);
         }

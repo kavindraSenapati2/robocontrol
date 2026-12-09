@@ -16,6 +16,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly ArmController _controller;
     private readonly IUiDispatcher _dispatcher;
     private readonly IFileDialogService _dialogs;
+    private readonly SettingsService _settingsService;
     private readonly JogRateLimiter _jogLimiter;
     private readonly TelemetryStore _telemetryStore;
     private readonly SequencePlayer _sequencePlayer;
@@ -68,6 +69,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _sequenceStatusText = "Sequence: Idle";
 
+    [ObservableProperty]
+    private double _windowWidth = 1360;
+
+    [ObservableProperty]
+    private double _windowHeight = 860;
+
+    [ObservableProperty]
+    private string _settingsStatusText = string.Empty;
+
     public bool CanMove => IsConnected && !IsStopped;
 
     public ObservableCollection<int> BaudRates { get; } = [9600, 57600, 115200];
@@ -91,18 +101,33 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IUiDispatcher? dispatcher = null,
         ITimeProvider? timeProvider = null,
         IFileDialogService? fileDialogs = null,
+        SettingsService? settingsService = null,
         bool enableChartTimer = true)
     {
         _controller = controller ?? new ArmController(timeProvider: timeProvider);
         _dispatcher = dispatcher ?? new WpfUiDispatcher();
         _dialogs = fileDialogs ?? new WpfFileDialogService();
+        _settingsService = settingsService ?? new SettingsService();
         _jogLimiter = new JogRateLimiter(timeProvider, minIntervalMs: 50);
         _telemetryStore = new TelemetryStore(timeProvider: timeProvider);
         _sequencePlayer = new SequencePlayer(_controller, timeProvider);
         Charts = new TelemetryChartsViewModel(timeProvider);
 
-        foreach (JointConfig cfg in JointConfig.CreateDefaults())
+        AppSettings loaded = _settingsService.Load();
+        if (_settingsService.LastCorruptBackupPath is not null)
+        {
+            SettingsStatusText = "Corrupt settings backed up; loaded defaults.";
+        }
+
+        _isDemoMode = loaded.DemoMode;
+        _selectedBaudRate = loaded.BaudRate;
+        _selectedStepSize = loaded.StepSize;
+        _windowWidth = loaded.WindowWidth > 400 ? loaded.WindowWidth : 1360;
+        _windowHeight = loaded.WindowHeight > 300 ? loaded.WindowHeight : 860;
+
+        foreach (JointConfig cfg in loaded.JointLimits)
             Joints.Add(new JointControlViewModel(cfg));
+        _controller.Simulator.UpdateJointLimits(loaded.JointLimits);
 
         _controller.LogAdded += OnControllerLogAdded;
         _controller.ConnectionChanged += OnControllerConnectionChanged;
@@ -120,6 +145,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         RefreshPorts();
+        if (!string.IsNullOrWhiteSpace(loaded.LastPort) && AvailablePorts.Contains(loaded.LastPort))
+            SelectedPort = loaded.LastPort;
     }
 
     partial void OnIsDemoModeChanged(bool value) => RefreshPorts();
@@ -247,6 +274,91 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void ClearLog() => CommandLog.Clear();
+
+    [RelayCommand]
+    private async Task ExportLogAsync()
+    {
+        if (CommandLog.Count == 0)
+        {
+            _dialogs.ShowWarning("Save Command Log", "Command log is empty.");
+            return;
+        }
+        string? path = _dialogs.PickSaveFile("Save Command Log", "Text Files (*.txt)|*.txt", "robocontrol-log.txt");
+        if (path is null)
+            return;
+        try
+        {
+            await ExportService.ExportCommandLogAsync(path, CommandLog.ToArray());
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowWarning("Save Log Failed", ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportTelemetryCsvAsync()
+    {
+        var snapshot = _telemetryStore.GetSnapshot();
+        if (snapshot.Count == 0)
+        {
+            _dialogs.ShowWarning("Export Telemetry CSV", "No telemetry data recorded yet.");
+            return;
+        }
+        string? path = _dialogs.PickSaveFile("Export Telemetry CSV", "CSV Files (*.csv)|*.csv", "telemetry.csv");
+        if (path is null)
+            return;
+        try
+        {
+            await ExportService.ExportTelemetryCsvAsync(path, snapshot);
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowWarning("CSV Export Failed", ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void SaveSettings()
+    {
+        foreach (var joint in Joints)
+        {
+            if (!joint.TryApplyEditedLimits(out string error))
+            {
+                SettingsStatusText = error;
+                return;
+            }
+        }
+        PersistSettingsSnapshot();
+        SettingsStatusText = "Settings saved.";
+    }
+
+    private void PersistSettingsSnapshot()
+    {
+        var configs = Joints.Select(j => j.Config).ToList();
+        _controller.Simulator.UpdateJointLimits(configs);
+        var settings = new AppSettings
+        {
+            LastPort = SelectedPort,
+            BaudRate = SelectedBaudRate,
+            DemoMode = IsDemoMode,
+            StepSize = SelectedStepSize,
+            WindowWidth = WindowWidth,
+            WindowHeight = WindowHeight,
+            JointLimits = configs,
+        };
+        _settingsService.Save(settings);
+    }
+
+    [RelayCommand]
+    private void RestoreDefaultLimits()
+    {
+        var defaults = JointConfig.CreateDefaults();
+        for (int i = 0; i < 4; i++)
+            Joints[i].UpdateConfig(defaults[i]);
+        _controller.Simulator.UpdateJointLimits(defaults);
+        SettingsStatusText = "Restored default joint limits.";
+    }
 
     [RelayCommand]
     private void RecordSequenceStep()
@@ -410,6 +522,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        try
+        {
+            PersistSettingsSnapshot();
+        }
+        catch
+        {
+            // Ignore shutdown settings write failures.
+        }
         _chartRefreshTimer?.Stop();
         _chartRefreshTimer?.Dispose();
         _sequencePlayer.StateChanged -= OnSequenceStateChanged;

@@ -21,8 +21,14 @@ public class ControlsViewModelTests
     public async Task Jog_Pose_Home_EStop_AndClear_WorkAndRespectLimits()
     {
         var clock = new FakeTimeProvider();
+        string settingsPath = Path.Combine(Path.GetTempPath(), $"rc_ctrl_{Guid.NewGuid():N}.json");
         using var controller = new ArmController(timeProvider: clock);
-        using var vm = new MainViewModel(controller, ImmediateUiDispatcher.Instance, clock);
+        using var vm = new MainViewModel(
+            controller,
+            ImmediateUiDispatcher.Instance,
+            clock,
+            settingsService: new SettingsService(settingsPath),
+            enableChartTimer: false);
 
         Assert.False(vm.CanMove);
         await vm.ToggleConnectionCommand.ExecuteAsync(null);
