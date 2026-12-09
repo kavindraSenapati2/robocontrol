@@ -19,10 +19,11 @@
 | B5 | Live charts (LiveCharts2) | `b5-live-charts` | done | 25 total xUnit tests passing; LiveChartsCore.SkiaSharpView.WPF 2.2.0 verified |
 | B6 | Sequence recorder and player | `b6-sequences` | done | 29 total xUnit tests passing (play/pause/stop/loop/abort/JSON) |
 | B7 | Settings, log export, CSV export | `b7-settings-export` | done | 32 total xUnit tests passing (settings round-trip, corrupt backup, invariant CSV) |
-| B8 | Arduino firmware and hardware docs | `b8-firmware-hardware` | in progress | |
-| B9 | Reliability pass (disconnect, timeout, malformed lines) | `b9-reliability` | not started | |
+| B8 | Arduino firmware and hardware docs | `b8-firmware-hardware` | done | Sketch, WIRING.md, HARDWARE-TEST.md, 46 total tests passing (conformance verified) |
+| B9 | Reliability pass (disconnect, timeout, malformed lines) | `b9-reliability` | in progress | |
 | B10 + Part 5 | Docs, spec, CI, HOW-IT-WORKS, RESUME-CHECK | `b10-docs` / `part5-finish` | not started | |
 
 ## Known Issues
 
-- None currently.
+- `arduino-cli` is not installed on this PC, so `firmware/robo_arm/robo_arm.ino` has not been compiled yet (verify in Arduino IDE before uploading to hardware).
+- Physical hardware tests in `docs/HARDWARE-TEST.md` remain blank until run on a real robotic arm.
