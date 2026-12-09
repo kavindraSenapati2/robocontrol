@@ -45,7 +45,11 @@
                               SelectedItem="{Binding SelectedBaudRate}" Margin="0,0,10,0"
                               IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
                     <Button Content="{Binding ConnectButtonText}" Command="{Binding ToggleConnectionCommand}"
-                            Padding="14,5" FontWeight="SemiBold" Margin="0,0,14,0"/>
+                            Padding="14,5" FontWeight="SemiBold" Margin="0,0,10,0"/>
+                    <Button Content="Reconnect" Command="{Binding ReconnectCommand}"
+                            Visibility="{Binding ShowReconnect, Converter={StaticResource BoolToVis}}"
+                            Background="#D97706" Foreground="White" FontWeight="SemiBold"
+                            Padding="12,5" Margin="0,0,14,0"/>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse Width="12" Height="12" Margin="0,0,8,0">
